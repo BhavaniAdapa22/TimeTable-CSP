@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timetable Automation System</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #080e1a;
+      --card:     #0e1829;
+      --border:   #1a3050;
+      --teal:     #2dd4bf;
+      --teal-dk:  #0d9488;
+      --gold:     #c8a96e;
+      --text:     #e8f0f8;
+      --muted:    #7a9ab8;
+      --lab:      #7c3aed;
+      --danger:   #ef4444;
+      --success:  #22c55e;
+      --radius:   14px;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+    #app { max-width: 900px; margin: 0 auto; padding: 32px 16px 60px; }
+
+    /* ── Nav ── */
+    nav {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 14px 24px; position: sticky; top: 0; z-index: 100;
+    }
+    nav .brand {
+      font-size: 1.1rem; font-weight: 700; color: var(--teal);
+      margin-right: auto; cursor: pointer;
+    }
+    nav button {
+      background: none; border: 1px solid var(--border);
+      color: var(--muted); padding: 6px 14px; border-radius: 8px;
+      cursor: pointer; font-size: .85rem; transition: .2s;
+    }
+    nav button:hover, nav button.active {
+      border-color: var(--teal); color: var(--teal);
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 1.4rem; color: var(--teal); margin-bottom: 6px; }
+    .card .subtitle { color: var(--muted); font-size: .9rem; margin-bottom: 22px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 22px; border-radius: 10px; font-size: .95rem;
+      font-weight: 600; cursor: pointer; border: none; transition: .2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--teal-dk), var(--teal));
+      color: #000;
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-danger {
+      background: linear-gradient(135deg, #b91c1c, var(--danger));
+      color: #fff;
+    }
+    .btn-danger:hover { filter: brightness(1.1); }
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: var(--teal); color: var(--teal); }
+    .btn-gold {
+      background: linear-gradient(135deg, #a07840, var(--gold));
+      color: #000;
+    }
+    .btn-gold:hover { filter: brightness(1.1); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: .8rem; font-weight: 600;
+            color: var(--muted); text-transform: uppercase; letter-spacing: .05em;
+            margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; background: #0b1422; border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 10px 12px;
+      font-size: .95rem; outline: none; transition: .2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--teal); }
+    select option { background: #0b1422; }
+
+    /* ── Entry row (subjects) ── */
+    .entry-row {
+      display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
+      gap: 8px; align-items: end; margin-bottom: 10px;
+      background: #0b1422; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px;
+    }
+    .entry-row input, .entry-row select { background: var(--card); }
+    .entry-row label { font-size: .72rem; }
+
+    /* ── Badge ── */
+    .badge {
+      display: inline-flex; align-items: center; padding: 3px 10px;
+      border-radius: 20px; font-size: .75rem; font-weight: 600;
+      border: 1px solid;
+    }
+    .badge-teal  { background: rgba(45,212,191,.12); color: var(--teal);  border-color: rgba(45,212,191,.3); }
+    .badge-gold  { background: rgba(200,169,110,.12); color: var(--gold); border-color: rgba(200,169,110,.3); }
+    .badge-lab   { background: rgba(124,58,237,.15);  color: #a78bfa;     border-color: rgba(124,58,237,.35); }
+    .badge-danger{ background: rgba(239,68,68,.12);   color: #fca5a5;     border-color: rgba(239,68,68,.3); }
+
+    /* ── Alert ── */
+    .alert {
+      padding: 12px 16px; border-radius: 10px; font-size: .9rem;
+      margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+    }
+    .alert-success { background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.3); color: #86efac; }
+    .alert-error   { background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3);  color: #fca5a5; }
+    .alert-warn    { background: rgba(234,179,8,.12); border: 1px solid rgba(234,179,8,.3);  color: #fde68a; }
+
+    /* ── Hero (Home) ── */
+    .hero {
+      text-align: center; padding: 60px 20px;
+    }
+    .hero .icon { font-size: 4rem; margin-bottom: 16px; }
+    .hero h1 {
+      font-size: 3rem; font-weight: 900; letter-spacing: .1em;
+      background: linear-gradient(135deg, var(--teal), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    .hero p { color: var(--muted); max-width: 480px; margin: 0 auto 32px; line-height: 1.7; }
+
+    /* ── Dashboard grid ── */
+    .dash-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px; margin-bottom: 24px;
+    }
+    .dash-item {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; cursor: pointer;
+      transition: .25s; text-align: center;
+    }
+    .dash-item:hover { border-color: var(--teal); transform: translateY(-2px); }
+    .dash-item .icon { font-size: 2rem; margin-bottom: 10px; }
+    .dash-item h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .dash-item p  { font-size: .78rem; color: var(--muted); }
+
+    /* ── Faculty list ── */
+    .faculty-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 14px;
+    }
+    .faculty-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+    .subject-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* ── Workload table ── */
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+   
+
+    /* ── Timetable grid ── */
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab {
+      padding: 7px 18px; border-radius: 8px; cursor: pointer;
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--muted); font-weight: 600; font-size: .9rem; transition: .2s;
+    }
+    .tab.active { background: var(--teal); color: #000; border-color: var(--teal); }
+
+    .tt-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+    .tt-table th {
+      background: var(--card); color: var(--muted); padding: 8px 6px;
+      border: 1px solid var(--border); text-align: center;
+    }
+    .tt-table td {
+      border: 1px solid var(--border); padding: 0; height: 64px;
+      vertical-align: middle; text-align: center; min-width: 80px;
+    }
+    .tt-cell-empty { background: var(--bg); }
+    .tt-cell-theory {
+      padding: 6px; border-radius: 0;
+      font-weight: 600;
+    }
+    .tt-cell-lab {
+      background: rgba(124,58,237,.18); color: #c4b5fd;
+      padding: 6px; font-weight: 600;
+    }
+    .tt-day { width: 90px; font-weight: 700; color: var(--gold); padding: 8px 10px !important;
+              background: var(--card) !important; text-align: left !important; }
+
+    /* Subject colour palette (theory cells) */
+    .sc0 { background: rgba(45,212,191,.14); color: #5eead4; }
+    .sc1 { background: rgba(200,169,110,.14); color: #d4a96e; }
+    .sc2 { background: rgba(59,130,246,.14); color: #93c5fd; }
+    .sc3 { background: rgba(234,179,8,.14);  color: #fde68a; }
+    .sc4 { background: rgba(239,68,68,.14);  color: #fca5a5; }
+    .sc5 { background: rgba(34,197,94,.14);  color: #86efac; }
+    .sc6 { background: rgba(249,115,22,.14); color: #fdba74; }
+    .sc7 { background: rgba(236,72,153,.14); color: #f9a8d4; }
+
+    /* ── Modal ── */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.7);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; padding: 16px;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 32px; width: 100%; max-width: 540px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal h2 { font-size: 1.3rem; color: var(--teal); margin-bottom: 20px; }
+
+    /* ── Loader ── */
+    .spinner {
+      width: 40px; height: 40px; border: 4px solid var(--border);
+      border-top-color: var(--teal); border-radius: 50%;
+      animation: spin .7s linear infinite; margin: 40px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Divider ── */
+    hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+    /* ── Print styles ── */
+    @media print {
+      nav, .no-print { display: none !important; }
+      body, #app { background: #fff; color: #000; max-width: 100%; padding: 0; }
+      .card { border: 1px solid #ccc; }
+      .tt-table th, .tt-table td { border: 1px solid #999; }
+      .tt-cell-lab { background: #e9d5ff !important; color: #4c1d95 !important; }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .entry-row { grid-template-columns: 1fr 1fr; }
+      .hero h1 { font-size: 2rem; }
+      .tt-table { font-size: .68rem; }
+    }
+
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--muted); font-size: .85rem; cursor: pointer;
+      margin-bottom: 20px; transition: .2s;
+    }
+    .back-link:hover { color: var(--teal); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="brand" onclick="navigate('home')">&#128197; Timetable Automation</span>
+  <button onclick="navigate('faculty-list')" id="nav-faculty">Faculty</button>
+  <button onclick="navigate('workload')"     id="nav-workload">Workload</button>
+  <button onclick="navigate('timetable')"   id="nav-timetable">Timetable</button>
+</nav>
+
+<div id="app"></div>
+
+<!-- ══════════════════════════════════════════════════════
+     Page Templates
+     ══════════════════════════════════════════════════════ -->
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+let currentPage = 'home';
+let timetableResult = null;
+let activeSection = null;
+const SUBJECT_COLORS = ['sc0','sc1','sc2','sc3','sc4','sc5','sc6','sc7'];
+const subjectColorMap = {};
+
+function getSubjectColor(subject) {
+  if (!subjectColorMap[subject]) {
+    const used = Object.keys(subjectColorMap).length;
+    subjectColorMap[subject] = SUBJECT_COLORS[used % SUBJECT_COLORS.length];
+  }
+  return subjectColorMap[subject];
+}
+
+// ── Router ───────────────────────────────────────────────────────────────────
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  const navMap = {'faculty-list':'nav-faculty','workload':'nav-workload','timetable':'nav-timetable'};
+  if (navMap[page]) document.getElementById(navMap[page])?.classList.add('active');
+  renderPage();
+}
+
+function renderPage() {
+  const app = document.getElementById('app');
+  switch(currentPage) {
+    case 'home':         app.innerHTML = renderHome();        break;
+    case 'dashboard':    app.innerHTML = renderDashboard();   break;
+    case 'add-faculty':  renderAddFaculty();                  break;
+    case 'faculty-list': renderFacultyList();                 break;
+    case 'delete-faculty': renderDeleteFaculty();             break;
+    case 'workload':     renderWorkload();                    break;
+    case 'timetable':    renderTimetablePage();               break;
+    default:             app.innerHTML = renderHome();
+  }
+}
+
+// ── API helpers ──────────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch('/api' + path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+// ── Alert helpers ────────────────────────────────────────────────────────────
+function showAlert(containerId, msg, type='success') {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  if (type !== 'error') setTimeout(() => { if(el) el.innerHTML = ''; }, 4000);
+}
+
+// ── HOME ─────────────────────────────────────────────────────────────────────
+function renderHome() {
+  return `
+  <div class="hero">
+    <div class="icon">&#128197;</div>
+    <h1>TIMETABLE AUTOMATION</h1>
+    <p>A powerful scheduling tool to manage faculty workloads, schedule subjects &amp; labs, and generate conflict-free timetables with advanced constraint checking.</p>
+    <button class="btn btn-primary" style="font-size:1rem;padding:14px 36px" onclick="navigate('dashboard')">
+      Get Started &#8594;
+    </button>
+  </div>`;
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  return `
+  <div>
+    <h2 style="color:var(--teal);margin-bottom:6px">Dashboard</h2>
+    <p style="color:var(--muted);margin-bottom:24px">Manage faculty members and generate timetables</p>
+    <div class="dash-grid">
+      <div class="dash-item" onclick="navigate('add-faculty')">
+        <div class="icon">&#128100;</div>
+        <h3>Add Faculty</h3>
+        <p>Enter new faculty and their assigned subjects/labs</p>
+      </div>
+      <div class="dash-item" onclick="navigate('faculty-list')">
+        <div class="icon">&#128101;</div>
+        <h3>Existing Faculty</h3>
+        <p>View and edit details of current faculty</p>
+      </div>
+      <div class="dash-item" onclick="navigate('delete-faculty')">
+        <div class="icon" style="color:var(--danger)">&#128465;</div>
+        <h3>Delete Faculty</h3>
+        <p>Remove a faculty member from the database</p>
+      </div>
+      <div class="dash-item" onclick="navigate('workload')">
+        <div class="icon">&#9200;</div>
+        <h3>Faculty Workload</h3>
+        <p>Check individual faculty schedules and hours</p>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;margin-bottom:12px" onclick="navigate('timetable')">
+      &#128197; Make Timetable
+    </button>
+    <button class="btn btn-danger" style="width:100%;justify-content:center;padding:14px" id="resetBtn" onclick="resetDB()">
+      &#128260; Reset Faculty Database
+    </button>
+    <div id="dash-alert" style="margin-top:14px"></div>
+  </div>`;
+}
+
+async function resetDB() {
+  if (!confirm('Reset ALL faculty schedules and workloads? This cannot be undone.')) return;
+  const btn = document.getElementById('resetBtn');
+  if (btn) btn.disabled = true;
+  try {
+    await api('POST', '/timetable/reset');
+    timetableResult = null;
+    showAlert('dash-alert', 'All schedules reset successfully.', 'success');
+  } catch(e) {
+    showAlert('dash-alert', e.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ── ADD FACULTY ──────────────────────────────────────────────────────────────
+let editFacultyId = null;
+let entryRows = [];
+let commonLabRows = [];
+
+function renderAddFaculty(prefill) {
+  const isEdit = editFacultyId !== null;
+  entryRows = prefill?.entries || [newEntry()];
+  commonLabRows = prefill?.commonLabs || [];
+  const app = document.getElementById('app');
+  app.innerHTML = `
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px">
+  <span class="back-link" onclick="navigate('dashboard')">
+    &#127968; Back to dashboard
+  </span>
+
+  
+</div>
+  <div class="card">
+    <h2>${isEdit ? 'Edit Faculty Member' : 'Add Faculty Member'}</h2>
+    <p class="subtitle">Enter faculty details and their subject assignments</p>
+    <div id="af-alert"></div>
+    <div class="form-group">
+      <label>Faculty Name</label>
+      <input id="fac-name" type="text" placeholder="e.g. Dr. Jane Smith" value="${prefill?.name||''}" />
+    </div>
+    <hr/>
+    <h3 style="margin-bottom:14px;font-size:1rem;color:var(--gold)">Subject Entries</h3>
+    <div id="entry-container"></div>
+    <button class="btn btn-ghost no-print" style="margin-bottom:20px" onclick="addEntry()">+ Add Subject</button>
+    <hr/>
+    <h3 style="margin-bottom:8px;font-size:1rem;color:var(--gold)">Common Lab Configurations</h3>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px">For labs shared across multiple sections/batches</p>
+    <div id="cl-container"></div>
+    <button class="btn btn-ghost no-print" style="margin-bottom:20px" onclick="addCommonLab()">+ Add Common Lab</button>
+    <hr/>
+    <button class="btn btn-primary" onclick="submitFaculty()" id="submitBtn">
+      ${isEdit ? 'Save Changes' : 'Add Faculty'}
+    </button>
+  </div>`;
+  renderEntries();
+  renderCommonLabs();
+}
+
+function newEntry() {
+  return { subject:'', semester:'1', section:'', theoryHours:0, labSessions:0 };
+}
+
+function addEntry() {
+  entryRows.push(newEntry());
+  renderEntries();
+}
+
+function removeEntry(i) {
+  entryRows.splice(i,1);
+  renderEntries();
+}
+
+function renderEntries() {
+  const c = document.getElementById('entry-container');
+  if (!c) return;
+  c.innerHTML = entryRows.map((e, i) => `
+  <div class="entry-row">
+    <div class="form-group" style="margin:0">
+      <label>Subject</label>
+      <input type="text" value="${e.subject}" onchange="entryRows[${i}].subject=this.value" placeholder="Subject name"/>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Semester</label>
+      <select onchange="entryRows[${i}].semester=this.value">
+        ${[1,2,3,4,5,6,7,8].map(s=>`<option value="${s}" ${e.semester==s?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Section</label>
+      <input type="text" value="${e.section}" onchange="entryRows[${i}].section=this.value" placeholder="A/B/All"/>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Theory Hrs</label>
+      <input type="number" min="0" max="7" value="${e.theoryHours}" onchange="entryRows[${i}].theoryHours=+this.value"/>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Lab Sessions</label>
+      <input type="number" min="0" max="6" value="${e.labSessions}" onchange="entryRows[${i}].labSessions=+this.value"/>
+    </div>
+    <button class="btn btn-danger" style="padding:8px 12px;align-self:flex-end" onclick="removeEntry(${i})">&#10005;</button>
+  </div>`).join('');
+}
+
+function addCommonLab() {
+  commonLabRows.push({ subject:'', faculty:'', semester:'1', sessions:1, batches:[{sections:''}] });
+  renderCommonLabs();
+}
+
+function removeCommonLab(i) {
+  commonLabRows.splice(i,1);
+  renderCommonLabs();
+}
+
+function addBatch(clIdx) {
+  commonLabRows[clIdx].batches.push({sections:''});
+  renderCommonLabs();
+}
+
+function removeBatch(clIdx, bIdx) {
+  commonLabRows[clIdx].batches.splice(bIdx,1);
+  renderCommonLabs();
+}
+
+function renderCommonLabs() {
+  const c = document.getElementById('cl-container');
+  if (!c) return;
+  c.innerHTML = commonLabRows.map((cl, i) => `
+  <div class="card" style="border-color:var(--lab);margin-bottom:14px">
+    <div style="display:grid;grid-template-columns:2fr 2fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:14px">
+      <div class="form-group" style="margin:0">
+        <label>Subject</label>
+        <input type="text" value="${cl.subject}" onchange="commonLabRows[${i}].subject=this.value" placeholder="Lab subject"/>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>Faculty Name</label>
+        <input type="text" value="${cl.faculty}" onchange="commonLabRows[${i}].faculty=this.value" placeholder="Faculty name"/>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>Semester</label>
+        <select onchange="commonLabRows[${i}].semester=this.value">
+          ${[1,2,3,4,5,6,7,8].map(s=>`<option value="${s}" ${cl.semester==s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>Sessions</label>
+        <input type="number" min="1" max="6" value="${cl.sessions}" onchange="commonLabRows[${i}].sessions=+this.value"/>
+      </div>
+      <button class="btn btn-danger" style="padding:8px 12px" onclick="removeCommonLab(${i})">&#10005;</button>
+    </div>
+    <p style="font-size:.78rem;color:var(--muted);margin-bottom:10px">Batches (comma-separated sections per batch, e.g. A,B)</p>
+    ${(cl.batches||[]).map((b, bi) => `
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <input type="text" value="${Array.isArray(b.sections)?b.sections.join(','):b.sections}" 
+             placeholder="Sections e.g. A,B"
+             onchange="commonLabRows[${i}].batches[${bi}].sections=this.value.split(',').map(s=>s.trim())"
+             style="flex:1"/>
+      <button class="btn btn-ghost" style="padding:8px 10px" onclick="removeBatch(${i},${bi})">&#10005;</button>
+    </div>`).join('')}
+    <button class="btn btn-ghost" style="font-size:.82rem;padding:6px 12px" onclick="addBatch(${i})">+ Add Batch</button>
+  </div>`).join('');
+}
+
+async function submitFaculty() {
+  const name = document.getElementById('fac-name')?.value?.trim();
+  if (!name) { showAlert('af-alert', 'Faculty name is required.', 'error'); return; }
+  const entries = entryRows.filter(e => e.subject.trim()).map(e => ({
+    ...e, theoryHours: +e.theoryHours, labSessions: +e.labSessions
+  }));
+  const commonLabs = commonLabRows.filter(cl => cl.subject.trim() && cl.faculty.trim()).map(cl => ({
+    ...cl,
+    sessions: +cl.sessions,
+    batches: (cl.batches||[]).map(b => ({
+      sections: Array.isArray(b.sections)
+        ? b.sections.filter(s=>s)
+        : String(b.sections).split(',').map(s=>s.trim()).filter(s=>s)
+    }))
+  }));
+  const btn = document.getElementById('submitBtn');
+  if (btn) btn.disabled = true;
+  try {
+    if (editFacultyId) {
+      await api('PUT', `/faculty/${editFacultyId}`, { name, entries, commonLabs });
+      showAlert('af-alert', 'Faculty updated successfully!', 'success');
+    } else {
+      await api('POST', '/faculty', { name, entries, commonLabs });
+      showAlert('af-alert', 'Faculty added successfully!', 'success');
+    }
+    setTimeout(() => navigate('faculty-list'), 1200);
+  } catch(e) {
+    showAlert('af-alert', e.message, 'error');
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ── FACULTY LIST ─────────────────────────────────────────────────────────────
+async function renderFacultyList() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+
+  <span class="back-link" onclick="navigate('dashboard')">
+    &#127968; Back to dashboard
+  </span>
+
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+    <div>
+      <h2 style="color:var(--teal)">Existing Faculty</h2>
+      <p style="color:var(--muted);font-size:.85rem">All registered faculty members</p>
+    </div>
+    <button class="btn btn-primary no-print" onclick="editFacultyId=null;navigate('add-faculty')">+ Add Faculty</button>
+  </div>
+  <div id="fl-alert"></div>
+  <div id="fl-list"><div class="spinner"></div></div>`;
+  try {
+    const list = await api('GET', '/faculty');
+    const c = document.getElementById('fl-list');
+    if (!list.length) {
+      c.innerHTML = `<div class="card" style="text-align:center;color:var(--muted)">
+        No faculty added yet. <span style="color:var(--teal);cursor:pointer" onclick="editFacultyId=null;navigate('add-faculty')">Add one now.</span>
+      </div>`;
+      return;
+    }
+    c.innerHTML = list.map(f => {
+      const subjectBadges = (f.entries||[]).map(e =>
+        `<span class="badge badge-teal">${e.subject} (Sem ${e.semester}${e.section?' - '+e.section:''})</span>`
+      ).join('');
+      const labBadges = (f.commonLabs||[]).map(cl =>
+        `<span class="badge badge-lab">Lab: ${cl.subject}</span>`
+      ).join('');
+      return `
+      <div class="faculty-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+          <h3>${f.name}</h3>
+          <div style="display:flex;gap:8px" class="no-print">
+            <button class="btn btn-ghost" style="padding:6px 14px;font-size:.82rem" onclick="startEdit(${f.id})">&#9998; Edit</button>
+            <button class="btn btn-danger" style="padding:6px 14px;font-size:.82rem" onclick="deleteFac(${f.id},'${f.name.replace(/'/g,"\\'")}')">&#128465; Delete</button>
+          </div>
+        </div>
+        <div class="subject-badges">${subjectBadges || '<span style="color:var(--muted);font-size:.82rem">No subjects</span>'}${labBadges}</div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    document.getElementById('fl-list').innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+async function startEdit(id) {
+  try {
+    const f = await api('GET', `/faculty/${id}`);
+    editFacultyId = id;
+    renderAddFaculty(f);
+  } catch(e) {
+    alert('Failed to load faculty: ' + e.message);
+  }
+}
+
+async function deleteFac(id, name) {
+  if (!confirm(`Delete ${name}? This cannot be undone.`)) return;
+  try {
+    await api('DELETE', `/faculty/${id}`);
+    renderFacultyList();
+  } catch(e) {
+    alert('Failed to delete: ' + e.message);
+  }
+}
+
+// ── DELETE FACULTY ───────────────────────────────────────────────────────────
+async function renderDeleteFaculty() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+ <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px">
+
+  <span class="back-link" onclick="navigate('dashboard')">
+    &#127968; Back to dashboard
+  </span>
+
+  
+
+</div>
+  <div class="card" style="max-width:520px;margin:0 auto;text-align:center">
+    <div style="font-size:3rem;margin-bottom:16px">&#9888;</div>
+    <h2>Delete Faculty</h2>
+    <p class="subtitle">Warning: This action cannot be undone.</p>
+    <div id="df-alert"></div>
+    <div class="form-group" style="text-align:left">
+      <label>Select Faculty to Delete</label>
+      <select id="del-select"><option value="">Loading...</option></select>
+    </div>
+    <button class="btn btn-danger" style="width:100%;justify-content:center;padding:12px" onclick="confirmDelete()">
+      &#128465; Confirm Deletion
+    </button>
+  </div>`;
+  try {
+    const list = await api('GET', '/faculty');
+    const sel = document.getElementById('del-select');
+    sel.innerHTML = `<option value="">-- Select faculty member --</option>` +
+      list.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+  } catch(e) {
+    showAlert('df-alert', e.message, 'error');
+  }
+}
+
+async function confirmDelete() {
+  const id = document.getElementById('del-select')?.value;
+  if (!id) { showAlert('df-alert','Please select a faculty member.','error'); return; }
+  if (!confirm('Are you sure? This cannot be undone.')) return;
+  try {
+    await api('DELETE', `/faculty/${id}`);
+    showAlert('df-alert','Faculty deleted successfully.','success');
+    setTimeout(() => renderDeleteFaculty(), 1200);
+  } catch(e) {
+    showAlert('df-alert', e.message, 'error');
+  }
+}
+
+// ── WORKLOAD ─────────────────────────────────────────────────────────────────
+async function renderWorkload() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+  
+<div style="margin-bottom:16px">
+  <span class="back-link" onclick="navigate('dashboard')">
+    &#127968; Back to dashboard
+  </span>
+</div>
+
+<h2 style="color:var(--teal);margin-bottom:6px">Faculty Workload</h2>
+  <p style="color:var(--muted);font-size:.85rem;margin-bottom:20px">Hour distribution per faculty member</p>
+  <div id="wl-content"><div class="spinner"></div></div>`;
+  try {
+    const list = await api('GET', '/faculty/workload');
+    const c = document.getElementById('wl-content');
+    if (!list.length) {
+      c.innerHTML = `<div class="card" style="text-align:center;color:var(--muted)">No faculty added yet.</div>`;
+      return;
+    }
+    c.innerHTML = `
+    <div class="card" style="padding:0;overflow:hidden">
+      <table>
+        <thead>
+          <tr>
+            <th>Faculty Name</th>
+            <th>Theory Hrs</th>
+            <th>Lab Hrs</th>
+            <th>Total Hrs</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(f => `
+          <tr>
+            <td style="font-weight:600">${f.name}</td>
+            <td><span class="badge badge-teal">${f.theoryHours}</span></td>
+            <td><span class="badge badge-lab">${f.labHours}</span></td>
+            <td><span class="badge badge-gold">${f.totalHours}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    ${list.filter(f=>f.totalHours>0).map(f => `
+    <div class="card" style="margin-top:14px">
+      <h3 style="font-size:1rem;margin-bottom:14px;color:var(--text)">${f.name} — Schedule</h3>
+      ${renderScheduleTable(f.schedule)}
+    </div>`).join('')}`;
+  } catch(e) {
+    document.getElementById('wl-content').innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+function renderScheduleTable(schedule) {
+
+  const DAYS = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday'
+  ];
+
+  const PERIODS = [1,2,3,4,5,6,7];
+
+  // =====================================================
+  // CHECK WHETHER ANY SCHEDULE EXISTS
+  // =====================================================
+
+  const hasSomething = DAYS.some(day =>
+    PERIODS.some(p => schedule?.[day]?.[p])
+  );
+
+  if (!hasSomething) {
+
+    return `
+      <p style="color:var(--muted);font-size:.85rem">
+        No schedule assigned yet. Generate a timetable first.
+      </p>
+    `;
+  }
+
+  return `
+  <div style="overflow-x:auto">
+
+    <table class="tt-table">
+
+      <thead>
+        <tr>
+
+          <th>Day</th>
+
+          ${PERIODS.map(p => `<th>P${p}</th>`).join('')}
+
+        </tr>
+      </thead>
+
+      <tbody>
+
+        ${DAYS.map(day => {
+
+          return `
+          <tr>
+
+            <td class="tt-day">
+              ${day.slice(0,3)}
+            </td>
+
+            ${PERIODS.map(p => {
+
+              const v = schedule?.[day]?.[p];
+
+              if (!v) {
+                return `<td class="tt-cell-empty"></td>`;
+              }
+
+              const [subj, sec] = v.split('|');
+
+              return `
+                <td class="${getSubjectColor(subj)}"
+                    style="padding:6px;font-size:.75rem">
+
+                  ${subj}
+
+                  <br/>
+
+                  <small style="color:var(--muted)">
+                    ${sec || ''}
+                  </small>
+
+                </td>
+              `;
+
+            }).join('')}
+
+          </tr>
+          `;
+
+        }).join('')}
+
+      </tbody>
+
+    </table>
+
+  </div>
+  `;
+}
+// ── TIMETABLE ─────────────────────────────────────────────────────────────────
+function renderTimetablePage() {
+
+  const app = document.getElementById('app');
+
+  app.innerHTML = `
+
+  <div style="margin-bottom:16px">
+
+    <span class="back-link" onclick="navigate('dashboard')">
+      &#127968; Back to Dashboard
+    </span>
+
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+
+    <div>
+      <h2 style="color:var(--teal)">Timetable Generator</h2>
+
+      <p style="color:var(--muted);font-size:.85rem">
+        Generate conflict-free timetables
+      </p>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap" class="no-print">
+
+      <button class="btn btn-primary" onclick="showGenerateModal()">
+        &#128197; Generate Timetable
+      </button>
+
+      ${timetableResult
+        ? `<button class="btn btn-gold" onclick="setTimeout(() => {
+  window.print();
+}, 500);">
+            &#128438; Print / PDF
+           </button>`
+        : ''}
+
+    </div>
+
+  </div>
+
+  <div id="tt-alert"></div>
+
+  <div id="tt-content">
+
+    ${timetableResult ? renderTimetableResult() : `
+
+    <div class="card" style="text-align:center;padding:60px 20px">
+
+      <div style="font-size:3rem;margin-bottom:16px">
+        &#128197;
+      </div>
+
+      <h3 style="color:var(--muted);font-size:1.1rem;margin-bottom:12px">
+        No timetable generated yet
+      </h3>
+
+      <p style="color:var(--muted);font-size:.85rem;margin-bottom:20px">
+        Add faculty members and then generate a timetable.
+      </p>
+
+      <button class="btn btn-primary" onclick="showGenerateModal()">
+        Generate Now
+      </button>
+
+    </div>`}
+
+  </div>
+
+  <div id="gen-modal"></div>
+  `;
+}
+
+function renderTimetableResult() {
+
+  if (!timetableResult || !timetableResult.sections)
+    return `<div class="alert alert-error">No timetable data received</div>`;
+
+  const {
+    sections=[],
+    semester='',
+    year='',
+    timetables=[],
+    workloadSummary=[],
+    warnings=[]
+  } = timetableResult;
+
+  if (!activeSection || !sections.includes(activeSection))
+    activeSection = sections[0];
+
+  const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+  const currentGrid =
+    timetables.find(t => t.section === activeSection)?.grid || {};
+
+  return `
+
+  <div class="card" style="margin-bottom:14px">
+    <p style="font-size:.85rem;color:var(--muted)">
+      Year ${year}
+      &nbsp;|&nbsp;
+      Semester ${semester}
+      &nbsp;|&nbsp;
+      ${sections.length} Section(s)
+    </p>
+  </div>
+
+  <div class="tabs no-print">
+    ${sections.map(s => `
+      <div class="tab ${s===activeSection?'active':''}"
+      onclick="
+      activeSection='${s}';
+      document.getElementById('tt-content').innerHTML=renderTimetableResult()
+      ">
+      Section ${s}
+      </div>
+    `).join('')}
+  </div>
+  ${sections.map(sec => {
+
+  const grid =
+    timetables.find(t => t.section === sec)?.grid || {};
+
+  return `
+
+  <div class="card"
+       style="padding:0;overflow-x:auto;margin-bottom:30px">
+
+    <div style="
+      padding:16px;
+      border-bottom:1px solid var(--border)
+    ">
+      <strong>
+        Section ${sec} — Timetable
+      </strong>
+    </div>
+
+    <div style="overflow-x:auto;padding:8px">
+
+      <table class="tt-table">
+
+        <thead>
+
+          <tr>
+
+            <th>DAY / PERIOD</th>
+
+            <th>PERIOD 1</th>
+            <th>PERIOD 2</th>
+            <th>PERIOD 3</th>
+            <th>PERIOD 4</th>
+
+            <th style="
+              background:#f59e0b;
+              color:black;
+              min-width:120px;
+            ">
+              LUNCH BREAK
+            </th>
+
+            <th>PERIOD 5</th>
+            <th>PERIOD 6</th>
+            <th>PERIOD 7</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+        ${DAYS.map(day => `
+
+          <tr>
+
+            <td class="tt-day">
+              ${day}
+            </td>
+
+            ${[1,2,3,4].map(p => {
+
+              const cell = grid[day]?.[String(p)];
+
+              if (!cell)
+                return `<td class="tt-cell-empty"></td>`;
+
+              if (cell.isLab) {
+
+                return `
+                <td class="tt-cell-lab">
+
+                  <div style="font-size:.78rem;font-weight:700">
+                    ${cell.subject}
+                  </div>
+
+                  <div style="font-size:.68rem">
+                    ${cell.facName}
+                  </div>
+
+                </td>`;
+              }
+
+              const clr = getSubjectColor(cell.subject);
+
+              return `
+              <td class="tt-cell-theory ${clr}">
+
+                <div style="font-size:.78rem;font-weight:700">
+                  ${cell.subject}
+                </div>
+
+                <div style="font-size:.68rem">
+                  ${cell.facName}
+                </div>
+
+              </td>`;
+            }).join('')}
+
+            <td style="
+              background:#f59e0b;
+              color:black;
+              font-weight:bold;
+              text-align:center;
+              min-width:120px;
+            ">
+              Lunch Break
+            </td>
+
+            ${[5,6,7].map(p => {
+
+              const cell = grid[day]?.[String(p)];
+
+              if (!cell)
+                return `<td class="tt-cell-empty"></td>`;
+
+              if (cell.isLab) {
+
+                return `
+                <td class="tt-cell-lab">
+
+                  <div style="font-size:.78rem;font-weight:700">
+                    ${cell.subject}
+                  </div>
+
+                  <div style="font-size:.68rem">
+                    ${cell.facName}
+                  </div>
+
+                </td>`;
+              }
+
+              const clr = getSubjectColor(cell.subject);
+
+              return `
+              <td class="tt-cell-theory ${clr}">
+
+                <div style="font-size:.78rem;font-weight:700">
+                  ${cell.subject}
+                </div>
+
+                <div style="font-size:.68rem">
+                  ${cell.facName}
+                </div>
+
+              </td>`;
+            }).join('')}
+
+          </tr>
+
+        `).join('')}
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- FACULTY MAPPING -->
+
+    <!-- FACULTY ALLOCATION TABLE -->
+
+<div style="padding:20px">
+
+  <h3 style="
+    color:var(--gold);
+    margin-bottom:18px;
+    font-size:1.05rem;
+    text-align:center;
+  ">
+    Faculty Allocation
+  </h3>
+
+  <div style="overflow-x:auto">
+
+    <table style="
+      width:100%;
+      border-collapse:collapse;
+      overflow:hidden;
+      border-radius:12px;
+    ">
+
+      <thead>
+
+        <tr style="
+          background:rgba(45,212,191,.15);
+        ">
+
+          <th style="
+            padding:14px;
+            border:1px solid var(--border);
+            text-align:center;
+          ">
+            SUBJECT
+          </th>
+
+          <th style="
+            padding:14px;
+            border:1px solid var(--border);
+            text-align:center;
+          ">
+            FACULTY NAME
+          </th>
+
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        ${(() => {
+
+          const mapping = {};
+
+          DAYS.forEach(day => {
+
+            [1,2,3,4,5,6,7].forEach(p => {
+
+              const cell = grid[day]?.[String(p)];
+
+              if (!cell) return;
+
+              mapping[cell.subject] = cell.facName;
+
+            });
+
+          });
+
+          return Object.keys(mapping).map((subject,index) => `
+
+            <tr style="
+              background:${index % 2 === 0
+                ? 'rgba(255,255,255,.03)'
+                : 'transparent'};
+            ">
+
+              <td style="
+                padding:14px;
+                border:1px solid var(--border);
+                font-weight:600;
+                text-align:center;
+              ">
+                ${subject}
+              </td>
+
+              <td style="
+                padding:14px;
+                border:1px solid var(--border);
+                text-align:center;
+                color:var(--teal);
+                font-weight:600;
+              ">
+                ${mapping[subject]}
+              </td>
+
+            </tr>
+
+          `).join('');
+
+        })()}
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+</div>
+
+  </div>
+
+  `;
+
+}).join('')}
+  `;
+}
+
+function showGenerateModal() {
+  document.getElementById('gen-modal').innerHTML = `
+  <div class="modal-backdrop" id="modal-bd" onclick="closeModalIfBg(event)">
+    <div class="modal">
+      <h2>&#128197; Generate Timetable</h2>
+      <div id="gm-alert"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label>Year</label>
+          <select id="gm-year">${[1,2,3,4].map(y=>`<option value="${y}">${y}</option>`).join('')}</select>
+        </div>
+        <div class="form-group">
+          <label>Semester</label>
+          <select id="gm-sem">${[1,2,3,4,5,6,7,8].map(s=>`<option value="${s}">${s}</option>`).join('')}</select>
+        </div>
+        <div class="form-group">
+          <label>Number of Sections</label>
+          <input id="gm-secs" type="number" min="1" max="10" value="2"/>
+        </div>
+        <div class="form-group">
+          <label>Number of Lab Rooms</label>
+          <input id="gm-labs" type="number" min="1" max="10" value="2"/>
+        </div>
+        <div class="form-group">
+          <label>Max Classes/Day (per faculty)</label>
+          <input id="gm-maxday" type="number" min="1" max="7" value="4"/>
+        </div>
+        <div class="form-group">
+          <label>Max Weekly Hours (per faculty)</label>
+          <input id="gm-maxwk" type="number" min="1" max="42" value="20"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Lab Room Names (comma-separated)</label>
+        <input id="gm-labnames" type="text" placeholder="Lab A, Lab B, Lab C" value="Lab A, Lab B"/>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-primary" onclick="runGenerate()" id="genBtn">Generate</button>
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function closeModal() {
+  const m = document.getElementById('gen-modal');
+  if (m) m.innerHTML = '';
+}
+
+function closeModalIfBg(e) {
+  if (e.target.id === 'modal-bd') closeModal();
+}
+
+async function runGenerate() {
+  const params = {
+    year:            document.getElementById('gm-year')?.value,
+    semester:        document.getElementById('gm-sem')?.value,
+    numSections:     +document.getElementById('gm-secs')?.value,
+    labRooms:        +document.getElementById('gm-labs')?.value,
+    labRoomNames:    document.getElementById('gm-labnames')?.value.split(',').map(s=>s.trim()).filter(s=>s),
+    numLabs:         +document.getElementById('gm-labs')?.value,
+    maxClassesPerDay:+document.getElementById('gm-maxday')?.value,
+    maxWeeklyHours:  +document.getElementById('gm-maxwk')?.value,
+  };
+  const btn = document.getElementById('genBtn');
+  if (btn) btn.disabled = true;
+  try {
+    timetableResult = await api('POST', '/timetable/generate', params);
+    activeSection = timetableResult.sections[0];
+    closeModal();
+    document.getElementById('tt-content').innerHTML = renderTimetableResult();
+    document.getElementById('tt-alert').innerHTML = `<div class="alert alert-success" style="margin-bottom:16px">Timetable generated successfully!</div>`;
+    // Show print button
+    renderTimetablePage();
+    setTimeout(() => {
+      const a = document.getElementById('tt-alert');
+      if (a) a.innerHTML = '';
+    }, 4000);
+  } catch(e) {
+    showAlert('gm-alert', e.message, 'error');
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+navigate('home');
+</script>
+</body>
+</html>
