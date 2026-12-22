@@ -1,0 +1,6 @@
+AI-Based Automated Timetable Generation
+
+Project Domain: Artificial Intelligence
+Approach: Constraint Satisfaction Problem (CSP)
+
+Learning Git: Updating an existing file.
